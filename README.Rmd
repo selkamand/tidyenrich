@@ -1,0 +1,49 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-",
+  out.width = "100%"
+)
+```
+
+# tidyenrich
+
+<!-- badges: start -->
+<!-- badges: end -->
+
+The tidyenrich R package computes enrichments from the results of dplyr::count, supporting grouping variables
+
+## Installation
+
+You can install the development version of tidyenrich like so:
+
+``` r
+if (!require("remotes"))
+    install.packages("remotes")
+
+remotes::install_github("selkamand/tidyenrich")
+```
+
+## Quick start
+
+```{r example}
+library(tidyenrich)
+
+# Start with a tidy dataset
+titanic <- load_titanic_data()
+
+# Run Fisher Test
+enrichments <- tidyenrich(data = titanic, col_group = "Survived", col_features = c("Age", "Sex"))
+enrichments
+
+# Visualise as forest plot
+plot_forest(enrichments)
+
+```
