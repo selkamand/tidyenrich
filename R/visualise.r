@@ -2,42 +2,47 @@
 #'
 #' Create a rainforest plot showing odds ratios + confidence intervals sorted based on significance
 #'
-#' @param data a data.frame created by [contingency_tables_to_fisher()]. Must include the columns "element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr".
+#' @param data a data.frame created by [tidyenrich()]. Must include the columns "element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr".
 #' @param max_odds the x axis upper limit. Any odds ratios > max_odds will be depicted as an open square off the chart. Any confidence interval > max_odds will have an arrow pointing off-chart
+#' @param show_levels add levels to brackets
 #'
 #' @returns ggplot
 #' @export
 #'
 #' @examples
-#' #Step 1: Create a list of two or more vectors.
-#' input <- list(
-#'   colorectal = c("APC", "APC", "APC", "TP53", "APC"),
-#'   melanoma = c("BRAF", "BRAF", "BRAF", "BRAF", "BRAF", "TP53", "APC")
+#' # Start with a tidy dataset (package helper)
+#' titanic <- load_titanic_data()
+#'
+#' # Enrich: is Sex and Age associated with survival?
+#' enrichments <- tidyenrich(
+#'   data = titanic,
+#'   col_group = "Survived",
+#'   col_features = c("Age", "Sex")
 #' )
+#' enrichments
 #'
-#' # Step 2: Create contingency tables
-#' contingency_tables <- list_to_contingency_tables(input)
-#'
-#' # Step 3: Compute fisher p values & odds ratios
-#' comparison <- contingency_tables_to_fisher(contingency_tables)
-#'
-#' # Step 5: Visualise Results
-#' plot_rainforest(comparison)
-plot_forest <- function(data, max_odds = 10){
+#' # Visualise as a forest plot (if you provide plot_forest())
+#' # plot_forest(enrichments)
+plot_forest <- function(data, max_odds = 10, show_levels=TRUE){
 
   # Validation
-  requireNamespace("ggplot2", quietly = TRUE)
-  requireNamespace("scales", quietly = TRUE)
+  rlang::check_installed("ggplot2")
+  rlang::check_installed("scales")
 
   required_cols <- c("element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr")
   if(!is.data.frame(data)) stop("data must be a data.frame")
   missing_cols <- setdiff(required_cols, colnames(data))
   if(length(missing_cols) > 0) stop("data must include the following columns: ", paste0(missing_cols, collapse = ", "))
 
+  # Add levels to element if show_levels = TRUE
+  if(show_levels)
+    data[["element"]] <- paste0(data[["element"]], " (", data[["feature_numerator"]], " vs ", data[["feature_denominator"]], ")")
+  else
+    data[["element"]] <- data[["element"]]
+
   # Sort elements by p.value
   data <- data[order(data[["p.value"]], decreasing = TRUE),]
   data[["element"]] <- factor(data[["element"]], levels = data[["element"]])
-
 
   # Deal with odds ratios > max_odds
   data[["conf.int.upper.fixed"]] <- ifelse(data[["conf.int.upper"]] > max_odds, max_odds + 0.3,  data[["conf.int.upper"]])
@@ -47,26 +52,20 @@ plot_forest <- function(data, max_odds = 10){
   # Elements to plot
   nelements <- nrow(data)
 
-  # Get cohort names
 
   # Get conf interval
   conf_level <- unique(data[["conf_level"]])
   if(length(conf_level) != 1) stop("Different confidence levels present in data. Cannot produce forest plot.")
 
-  # Description
+  # Description (xlab)
   group_numerator = unique(data[["group_numerator"]])
   group_denominator = unique(data[["group_denominator"]])
-
-  # description = paste0("Odds of being present in ",cohorts[2]," relative to ", cohorts[1], ")")
   description = bquote(`Odds ratio (`*.(conf_level)*`% CI):`~frac(.(group_numerator),.(group_denominator)))
-
-  # Add levels to element
-  data[["element_with_levels"]] <- paste0(data[["element"]], " (", data[["feature_numerator"]], " vs ", data[["feature_denominator"]], ")")
 
   # Create Plot Plot
   ggplot2::ggplot(
     data = data,
-    ggplot2::aes(x=pmin(.data[["odds_ratio"]], .data[["odds_ratio_fixed"]]), y=.data[["element_with_levels"]])
+    ggplot2::aes(x=pmin(.data[["odds_ratio"]], .data[["odds_ratio_fixed"]]), y=.data[["element"]])
   ) +
     ggplot2::geom_vline(xintercept = 1, linewidth = 0.5, color = "maroon") +
 
@@ -105,6 +104,7 @@ plot_forest <- function(data, max_odds = 10){
       expand = ggplot2::expansion(add = c(0.2, 0.5)),
       oob = scales::oob_squish_infinite,
       breaks=max_odds_to_break_vector(max_odds)
+      # transform = "log"
       # breaks = c(0, seq_len(max_odds)[seq_len(max_odds) <= 10 | seq_len(max_odds) %% 5 == 0 | seq_len(max_odds) == max_odds])#,
     ) +
     ggplot2::scale_y_discrete(
@@ -136,4 +136,9 @@ max_odds_to_break_vector <- function(x){
   new_breaks <- seq(from=1, to=x, by=divisor)
   always_breaks = c(0, 1)
   unique(sort(c(always_breaks, new_breaks)))
+}
+
+fct_rev_base <- function(f) {
+  stopifnot(is.factor(f))
+  factor(f, levels = rev(levels(f)))
 }

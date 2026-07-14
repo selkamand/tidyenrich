@@ -9,6 +9,7 @@ tidyenrich(
   col_group,
   col_features,
   alternative = "two.sided",
+  primary_group_level = NULL,
   output = c("data.frame", "list")
 )
 }
@@ -24,6 +25,12 @@ to test against \code{col_group}. Each must have exactly two distinct values.}
 \item{alternative}{Character string passed to \code{\link[stats:fisher.test]{stats::fisher.test()}}
 specifying the alternative hypothesis. One of \code{"two.sided"},
 \code{"greater"}, or \code{"less"}. Default \code{"two.sided"}.}
+
+\item{primary_group_level}{Optional level of \code{col_group} to place in the
+first row of each contingency table. This controls the orientation of the
+odds ratio and the interpretation of \code{"greater"} and \code{"less"}. If \code{NULL},
+the default level order is used.
+The explanation field will be updated accordingly.}
 
 \item{output}{Return type. One of \code{"data.frame"} or \code{"list"}.
 \itemize{
@@ -45,6 +52,7 @@ following columns:
 \item \code{null.value} — null OR (always 1).
 \item \code{alternative} — alternative hypothesis used.
 \item \code{odds_ratio_explained} — text describing the OR meaning using actual levels.
+\item \code{p.value_explained} — text describing what the p value represents.
 \item \code{group} — name of the outcome column (\code{col_group}).
 \item \code{feature} — current feature name.
 \item \code{group_numerator}, \code{group_denominator} — the two levels of \code{col_group}
@@ -104,6 +112,5 @@ enrichments
 # plot_forest(enrichments)
 }
 \seealso{
-\code{\link[=create_contingency_tables]{create_contingency_tables()}}, \code{\link[=compute_fisher_tests]{compute_fisher_tests()}},
-\code{\link[=fishers_to_df]{fishers_to_df()}}, \code{\link[=plot_forest]{plot_forest()}}
+\code{\link[=plot_forest]{plot_forest()}}
 }
