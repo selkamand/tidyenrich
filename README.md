@@ -38,15 +38,21 @@ enrichments
 #>   null.value alternative                              odds_ratio_explained
 #> 1          1   two.sided  OR: The increase in odds of [Died] given [Adult]
 #> 2          1   two.sided OR: The increase in odds of [Died] given [Female]
-#>            fdr    group group_numerator group_denominator feature_numerator
-#> 1 1.233820e-05 Survived            Died          Survived             Adult
-#> 2 5.381387e-96 Survived            Died          Survived            Female
-#>   feature_denominator feature tally_a tally_b tally_c tally_d             a
-#> 1               Child     Age    1438      52     654      57  Died & Adult
-#> 2                Male     Sex     126    1364     344     367 Died & Female
-#>              b                 c                d
-#> 1 Died & Child  Survived & Adult Survived & Child
-#> 2  Died & Male Survived & Female  Survived & Male
+#>                                                                                                                                                                                                                                                                             p.value_explained
+#> 1 Assuming there is no association between [Survived] and [Age] (odds ratio = 1), the p-value is the probability of obtaining, among contingency tables with the same row and column totals, a table at least as incompatible with no association as the observed table, in either direction.
+#> 2 Assuming there is no association between [Survived] and [Sex] (odds ratio = 1), the p-value is the probability of obtaining, among contingency tables with the same row and column totals, a table at least as incompatible with no association as the observed table, in either direction.
+#>            fdr    group n_missing_group n_missing_feature group_numerator
+#> 1 1.233820e-05 Survived               0                 0            Died
+#> 2 5.381387e-96 Survived               0                 0            Died
+#>   group_denominator feature_numerator feature_denominator feature tally_a
+#> 1          Survived             Adult               Child     Age    1438
+#> 2          Survived            Female                Male     Sex     126
+#>   tally_b tally_c tally_d             a            b                 c
+#> 1      52     654      57  Died & Adult Died & Child  Survived & Adult
+#> 2    1364     344     367 Died & Female  Died & Male Survived & Female
+#>                  d
+#> 1 Survived & Child
+#> 2  Survived & Male
 
 # Visualise as forest plot
 plot_forest(enrichments)

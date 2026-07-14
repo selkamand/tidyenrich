@@ -1,4 +1,3 @@
-
 # Main Interface ----------------------------------------------------------
 
 #' Run enrichment (Fisher's exact tests) for multiple binary features
@@ -43,6 +42,7 @@
 #'   \item `null.value` — null OR (always 1).
 #'   \item `alternative` — alternative hypothesis used.
 #'   \item `odds_ratio_explained` — text describing the OR meaning using actual levels.
+#'   \item `p.value_explained` — text describing what the p value represents.
 #'   \item `group` — name of the outcome column (`col_group`).
 #'   \item `feature` — current feature name.
 #'   \item `group_numerator`, `group_denominator` — the two levels of `col_group`
@@ -85,12 +85,12 @@
 #'
 #' # Visualise as a forest plot (if you provide plot_forest())
 #' # plot_forest(enrichments)
-tidyenrich <- function(data, col_group, col_features, alternative = "two.sided",output = c("data.frame", "list")){
+tidyenrich <- function(data, col_group, col_features, alternative = "two.sided",primary_group_level = NULL, output = c("data.frame", "list")){
 
   output <- rlang::arg_match(output)
 
   # Compute contingencies
-  ls_contingencies <- create_contingency_tables(data, col_group, col_features)
+  ls_contingencies <- create_contingency_tables(data, col_group, col_features, primary_group_level = primary_group_level)
 
   # Run Fisher Tests
   ls_fisher <- compute_fisher_tests(ls_contingencies, alternative = alternative)
@@ -145,25 +145,47 @@ load_titanic_count_data <- function(){
 ## Contingencies and Fisher Test -------------------------------------------
 
 # Creates of group 1 against each column group2. This lets us
-create_contingency_tables <- function(data, col_group, col_features){
+create_contingency_tables <- function(data, col_group, col_features, primary_group_level = NULL){
 
   assertions::assert_dataframe(data)
   assertions::assert_string(col_group)
   assertions::assert_character(col_features)
   assertions::assert_names_include(data, col_features)
 
-  group <- as.character(data[[col_group]])
+  group <- as.character(na.omit(data[[col_group]]))
+  if(!is.null(primary_group_level)) assertions::assert_one_of(primary_group_level, group)
+  group <- c(primary_group_level, setdiff(group, primary_group_level))
   n_group_lvls <- length(unique(group))
   assertions::assert_equal(n_group_lvls, y = 2, msg = "col_group must only have 2 values, not {n_group_lvls}")
 
   ls_contingency_tables = lapply(
     col_features, function(cur_feature){
       # Check current feature col has only 2 values
-      n_lvls <- length(unique(data[[cur_feature]]))
+      n_lvls <- length(unique(na.omit(data[[cur_feature]])))
       assertions::assert_equal(n_lvls, y = 2, msg = "{cur_feature} column must have exactly 2 values, not {n_lvls}")
-      tbl <- table(data[[col_group]], data[[cur_feature]])
+      tbl <- table(data[[col_group]], data[[cur_feature]], useNA = "no")
+
+      # If logical variable, ensure TRUE is first
+      if(all(c("TRUE", "FALSE") %in% colnames(tbl)))
+        tbl <- tbl[,c("TRUE", "FALSE"),drop=FALSE]
+
+      if(all(c("TRUE", "FALSE") %in% rownames(tbl))){
+        tbl <- tbl[c("TRUE", "FALSE"),,drop=FALSE]
+      }
+
+      # Override if primary_group_level is supplied
+      if(!is.null(primary_group_level)){
+       tbl <- tbl[group, , drop=FALSE]
+      }
+
+      # Embed group & feature as attributes
       attr(tbl, "group") <- col_group
       attr(tbl, "feature") <- cur_feature
+
+      # Add counts of missing values in each col
+      attr(tbl, "n_missing_group") <- sum(is.na(data[[col_group]]))
+      attr(tbl, "n_missing_feature") <- sum(is.na(data[[cur_feature]]))
+
       return(tbl)
     }
   )
@@ -203,9 +225,10 @@ compute_fisher_tests <- function(contingency_tables, alternative = "two.sided"){
 
   # Grab elements
   elements <- names(contingency_tables)
-
+  
   # If contingencies list is empty return empty dataframe
   if(length(contingency_tables) == 0) return(empty_df)
+
 
   # Validate input
   if (is.null(elements) || any(nchar(elements) == 0)) {
@@ -226,8 +249,12 @@ compute_fisher_tests <- function(contingency_tables, alternative = "two.sided"){
 
   # Run fisher test
   ls_fisher <- lapply(contingency_tables, function(tbl){
+    # Run fisher tst
     fisher <- stats::fisher.test(x = tbl, alternative = alternative)
+    # Explain the odds ratio
     attr(fisher, "explanation") <- explain_odds_ratio(tbl)
+    # Explain the p.value
+    attr(fisher, "p_explanation") <- explain_p_value(group = attr(tbl, "group"), feature = attr(tbl, "feature"), alternative = alternative)
     return(fisher)
   })
 
@@ -253,7 +280,8 @@ fisher_to_df <- function(fisher){
     conf.int.upper = pluck(fisher, "conf.int")[2],
     null.value = pluck(fisher, "null.value"),
     alternative = pluck(fisher, "alternative"),
-    odds_ratio_explained = null_to_na(attributes(fisher)[["explanation"]])
+    odds_ratio_explained = null_to_na(attributes(fisher)[["explanation"]]),
+    p.value_explained = null_to_na(attributes(fisher)[["p_explanation"]])
   )
 
   rownames(df) <- NULL
@@ -308,6 +336,17 @@ explain_odds_ratio <- function(contingency_table){
   paste0("OR: The increase in odds of [",rownames(contingency_table)[1],"] given [", colnames(contingency_table)[1], "]")
 }
 
+explain_p_value <- function(group, feature, alternative = c("two.sided", "greater", "less")) {
+  alternative <- match.arg(alternative)
+
+  switch(
+    alternative,
+    two.sided = sprintf("Assuming there is no association between [%s] and [%s] (odds ratio = 1), the p-value is the probability of obtaining, among contingency tables with the same row and column totals, a table at least as incompatible with no association as the observed table, in either direction.", group, feature),
+    greater = sprintf("Assuming there is no association between [%s] and [%s] (odds ratio = 1), the p-value is the probability of obtaining, among contingency tables with the same row and column totals, a table showing an association at least as strong as the observed association in the direction of an odds ratio greater than 1.", group, feature),
+    less = sprintf("Assuming there is no association between [%s] and [%s] (odds ratio = 1), the p-value is the probability of obtaining, among contingency tables with the same row and column totals, a table showing an association at least as strong as the observed association in the direction of an odds ratio less than 1.", group, feature)
+  )
+}
+
 
 explain_odds_ratio_full <- function(contingency_table, col_group, col_features){
   paste0("OR: The increase in odds of [",col_group, "=", rownames(contingency_table)[1], "] given [", col_features, "=", colnames(contingency_table)[1], "]")
@@ -317,8 +356,11 @@ explain_odds_ratio_full <- function(contingency_table, col_group, col_features){
 flatten_contingency <- function(contingency_table){
   rows <- rownames(contingency_table)
   cols <- colnames(contingency_table)
+
   df_flat <- data.frame(
-    group = attr(contingency_table, "group"),
+    group = null_to_na(attr(contingency_table, "group")),
+    n_missing_group = attr(contingency_table, "n_missing_group"),
+    n_missing_feature = attr(contingency_table, "n_missing_feature"),
     group_numerator = rows[1],
     group_denominator = rows[2],
     feature_numerator = cols[1],
