@@ -29,6 +29,11 @@
 #'     p-value, OR, confidence interval, FDR, and contingency annotations.
 #'   - `"list"`: returns a named list of `htest` objects as produced by
 #'     [stats::fisher.test()], each augmented with an `"explanation"` attribute.
+#' @param primary_group_level Optional level of `col_group` to place in the
+#'   first row of each contingency table. This controls the orientation of the
+#'   odds ratio and the interpretation of `"greater"` and `"less"`. If `NULL`,
+#'   the default level order is used. 
+#'    The explanation field will be updated accordingly.
 #'
 #' @returns
 #' If `output = "data.frame"`, a `data.frame` with one row per feature and the
@@ -66,8 +71,7 @@
 #'   feature becomes the first column (numerator column) when composing the OR.
 #'   The `odds_ratio_explained` field spells this out for each feature.
 #'
-#' @seealso [create_contingency_tables()], [compute_fisher_tests()],
-#'   [fishers_to_df()], [plot_forest()]
+#' @seealso [plot_forest()]
 #'
 #' @export
 #'
@@ -87,7 +91,10 @@
 #' # plot_forest(enrichments)
 tidyenrich <- function(data, col_group, col_features, alternative = "two.sided",primary_group_level = NULL, output = c("data.frame", "list")){
 
+  # Assertions
   output <- rlang::arg_match(output)
+
+  if (length(col_features) == 0) stop("`col_features` must contain at least one column name.")
 
   # Compute contingencies
   ls_contingencies <- create_contingency_tables(data, col_group, col_features, primary_group_level = primary_group_level)
@@ -128,7 +135,7 @@ tidyenrich <- function(data, col_group, col_features, alternative = "two.sided",
 #' load_titanic_data()
 load_titanic_data <- function(){
   path = system.file("titanic.csv", package = "tidyenrich")
-  df = read.csv(path)
+  df = utils::read.csv(path)
   df$Survived[df$Survived == "No"] <- "Died"
   df$Survived[df$Survived == "Yes"] <- "Survived"
   return(df)
@@ -144,7 +151,19 @@ load_titanic_count_data <- function(){
 
 ## Contingencies and Fisher Test -------------------------------------------
 
-# Creates of group 1 against each column group2. This lets us
+#' Create contingency tables
+#'
+#' Creates one 2 x 2 contingency table for each binary feature against a
+#' binary grouping variable.
+#'
+#' @param data A data frame containing the variables.
+#' @param col_group Name of the binary variable placed in the table rows.
+#' @param col_features Names of binary variables placed in the table columns.
+#' @param primary_group_level Optional level of `col_group` to place first.
+#'
+#' @return A named list of 2 x 2 contingency tables, one per feature.
+#' 
+#' @export
 create_contingency_tables <- function(data, col_group, col_features, primary_group_level = NULL){
 
   assertions::assert_dataframe(data)
@@ -152,7 +171,7 @@ create_contingency_tables <- function(data, col_group, col_features, primary_gro
   assertions::assert_character(col_features)
   assertions::assert_names_include(data, col_features)
 
-  group <- as.character(na.omit(data[[col_group]]))
+  group <- as.character(stats::na.omit(data[[col_group]]))
   if(!is.null(primary_group_level)) assertions::assert_one_of(primary_group_level, group)
   group <- c(primary_group_level, setdiff(group, primary_group_level))
   n_group_lvls <- length(unique(group))
@@ -161,7 +180,7 @@ create_contingency_tables <- function(data, col_group, col_features, primary_gro
   ls_contingency_tables = lapply(
     col_features, function(cur_feature){
       # Check current feature col has only 2 values
-      n_lvls <- length(unique(na.omit(data[[cur_feature]])))
+      n_lvls <- length(unique(stats::na.omit(data[[cur_feature]])))
       assertions::assert_equal(n_lvls, y = 2, msg = "{cur_feature} column must have exactly 2 values, not {n_lvls}")
       tbl <- table(data[[col_group]], data[[cur_feature]], useNA = "no")
 
@@ -227,7 +246,7 @@ compute_fisher_tests <- function(contingency_tables, alternative = "two.sided"){
   elements <- names(contingency_tables)
   
   # If contingencies list is empty return empty dataframe
-  if(length(contingency_tables) == 0) return(empty_df)
+  if(length(contingency_tables) == 0) stop("No contingency tables in `contingency_tables` argument of `compute_fisher_tests`")
 
 
   # Validate input

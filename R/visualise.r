@@ -2,7 +2,7 @@
 #'
 #' Create a rainforest plot showing odds ratios + confidence intervals sorted based on significance
 #'
-#' @param data a data.frame created by [contingency_tables_to_fisher()]. Must include the columns "element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr".
+#' @param data a data.frame created by [tidyenrich()]. Must include the columns "element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr".
 #' @param max_odds the x axis upper limit. Any odds ratios > max_odds will be depicted as an open square off the chart. Any confidence interval > max_odds will have an arrow pointing off-chart
 #' @param show_levels add levels to brackets
 #'
@@ -10,25 +10,24 @@
 #' @export
 #'
 #' @examples
-#' #Step 1: Create a list of two or more vectors.
-#' input <- list(
-#'   colorectal = c("APC", "APC", "APC", "TP53", "APC"),
-#'   melanoma = c("BRAF", "BRAF", "BRAF", "BRAF", "BRAF", "TP53", "APC")
+#' # Start with a tidy dataset (package helper)
+#' titanic <- load_titanic_data()
+#'
+#' # Enrich: is Sex and Age associated with survival?
+#' enrichments <- tidyenrich(
+#'   data = titanic,
+#'   col_group = "Survived",
+#'   col_features = c("Age", "Sex")
 #' )
+#' enrichments
 #'
-#' # Step 2: Create contingency tables
-#' contingency_tables <- list_to_contingency_tables(input)
-#'
-#' # Step 3: Compute fisher p values & odds ratios
-#' comparison <- contingency_tables_to_fisher(contingency_tables)
-#'
-#' # Step 5: Visualise Results
-#' plot_rainforest(comparison)
+#' # Visualise as a forest plot (if you provide plot_forest())
+#' # plot_forest(enrichments)
 plot_forest <- function(data, max_odds = 10, show_levels=TRUE){
 
   # Validation
-  requireNamespace("ggplot2", quietly = TRUE)
-  requireNamespace("scales", quietly = TRUE)
+  rlang::check_installed("ggplot2")
+  rlang::check_installed("scales")
 
   required_cols <- c("element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr")
   if(!is.data.frame(data)) stop("data must be a data.frame")
