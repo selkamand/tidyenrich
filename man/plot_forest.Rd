@@ -4,12 +4,14 @@
 \alias{plot_forest}
 \title{Create rainforest plot}
 \usage{
-plot_forest(data, max_odds = 10)
+plot_forest(data, max_odds = 10, show_levels = TRUE)
 }
 \arguments{
 \item{data}{a data.frame created by \code{\link[=contingency_tables_to_fisher]{contingency_tables_to_fisher()}}. Must include the columns "element", "p.value", "odds_ratio", "conf_level", "conf.int.lower", "conf.int.upper", "fdr".}
 
 \item{max_odds}{the x axis upper limit. Any odds ratios > max_odds will be depicted as an open square off the chart. Any confidence interval > max_odds will have an arrow pointing off-chart}
+
+\item{show_levels}{add levels to brackets}
 }
 \value{
 ggplot
