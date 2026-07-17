@@ -3,9 +3,9 @@
 \docType{package}
 \name{tidyenrich-package}
 \alias{tidyenrich-package}
-\title{tidyenrich: What the Package Does (One Line, Title Case)}
+\title{tidyenrich: Enrichment Testing for Binary Features in Tidy Data}
 \description{
-What the package does (one paragraph).
+Runs enrichment analyses between one binary group column and multiple binary feature columns in a tidy data frame. The package builds 2 x 2 contingency tables, runs Fisher's exact tests, and returns tidy results including odds ratios, confidence intervals, contingency counts, and multiple-testing-adjusted p-values.
 }
 \seealso{
 Useful links:
