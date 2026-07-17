@@ -1,10 +1,11 @@
 Package: tidyenrich
-Title: What the Package Does (One Line, Title Case)
+Title: Enrichment Testing for Binary Features in Tidy Data
 Version: 0.0.0.9000
 Authors@R: 
     person("Sam", "El-Kamand", , "selkamand@ccia.org.au", role = c("aut", "cre"),
            comment = c(ORCID = "https://orcid.org/0000-0003-2270-8088"))
-Description: What the package does (one paragraph).
+Description: Runs enrichment analyses between one binary group column and multiple binary feature columns in a tidy data frame. 
+  The package builds 2 x 2 contingency tables, runs Fisher's exact tests, and returns tidy results including odds ratios, confidence intervals, contingency counts, and multiple-testing-adjusted p-values.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
