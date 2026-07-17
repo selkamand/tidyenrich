@@ -7,8 +7,8 @@
 
 <!-- badges: end -->
 
-The tidyenrich R package computes enrichments from the results of
-dplyr::count, supporting grouping variables
+The tidyenrich R package computes fisher enrichments from a tidy
+data.frames.
 
 ## Installation
 
@@ -58,4 +58,4 @@ enrichments
 plot_forest(enrichments)
 ```
 
-<img src="man/figures/README-example-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-2-1.png" width="100%" />

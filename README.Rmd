@@ -18,7 +18,7 @@ knitr::opts_chunk$set(
 <!-- badges: start -->
 <!-- badges: end -->
 
-The tidyenrich R package computes enrichments from the results of dplyr::count, supporting grouping variables
+The tidyenrich R package computes fisher enrichments from a tidy data.frames.
 
 ## Installation
 
@@ -33,7 +33,7 @@ remotes::install_github("selkamand/tidyenrich")
 
 ## Quick start
 
-```{r example}
+```{r}
 library(tidyenrich)
 
 # Start with a tidy dataset
@@ -45,5 +45,4 @@ enrichments
 
 # Visualise as forest plot
 plot_forest(enrichments)
-
 ```
